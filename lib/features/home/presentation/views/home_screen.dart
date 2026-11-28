@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../cart/presentation/manager/cart_bloc.dart';
+import '../../../cart/presentation/manager/cart_event.dart';
+import '../../../cart/presentation/manager/cart_state.dart';
+import '../../../cart/presentation/views/cart_screen.dart';
 import '../manager/home_cubit.dart';
 import '../manager/home_state.dart';
 
@@ -19,99 +23,202 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
+        actions: [
+          // أيقونة السلة مع عداد العناصر الحي
+          BlocBuilder<CartBloc, CartState>(
+            builder: (context, cartState) {
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.shopping_bag_outlined,
+                      color: Colors.black,
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CartScreen()),
+                      );
+                    },
+                  ),
+                  if (cartState.totalItemsCount > 0)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: CircleAvatar(
+                        radius: 8,
+                        backgroundColor: const Color(0xFF9775FA),
+                        child: Text(
+                          '${cartState.totalItemsCount}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
       body: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
-          // 1. حالة التحميل
           if (state is HomeLoading) {
             return const Center(
               child: CircularProgressIndicator(color: Color(0xFF9775FA)),
             );
-          }
-          // 2. حالة الخطأ
-          else if (state is HomeFailure) {
+          } else if (state is HomeFailure) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      state.errMessage,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, color: Colors.red),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        // إعادة المحاولة عند الضغط على الزر
-                        context.read<HomeCubit>().fetchProducts();
-                      },
-                      child: const Text('إعادة المحاولة'),
-                    ),
-                  ],
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    state.errMessage,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () =>
+                        context.read<HomeCubit>().fetchInitialData(),
+                    child: const Text('إعادة المحاولة'),
+                  ),
+                ],
               ),
             );
-          }
-          // 3. حالة النجاح (عرض المنتجات في شبكة GridView)
-          else if (state is HomeSuccess) {
+          } else if (state is HomeSuccess) {
             return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: GridView.builder(
-                itemCount: state.products.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, // عمودين مثل تصميم Laza
-                  childAspectRatio: 0.68,
-                  crossAxisSpacing: 15,
-                  mainAxisSpacing: 15,
-                ),
-                itemBuilder: (context, index) {
-                  final product = state.products[index];
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F6FA),
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: Image.network(
-                              product.image,
-                              fit: BoxFit.contain,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 45,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: state.categories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        final category = state.categories[index];
+                        final isSelected = category == state.selectedCategory;
+                        return ChoiceChip(
+                          label: Text(
+                            category.toUpperCase(),
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : Colors.black,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          product.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '\$${product.price}',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF9775FA),
-                          ),
-                        ),
-                      ],
+                          selected: isSelected,
+                          selectedColor: const Color(0xFF9775FA),
+                          backgroundColor: const Color(0xFFF5F6FA),
+                          onSelected: (_) {
+                            context.read<HomeCubit>().filterByCategory(
+                              category,
+                            );
+                          },
+                        );
+                      },
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: GridView.builder(
+                      itemCount: state.products.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.65,
+                            crossAxisSpacing: 15,
+                            mainAxisSpacing: 15,
+                          ),
+                      itemBuilder: (context, index) {
+                        final product = state.products[index];
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F6FA),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Center(
+                                  child: Image.network(
+                                    product.image,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                product.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '\$${product.price}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF9775FA),
+                                    ),
+                                  ),
+                                  // زر الإضافة للسلة عبر إطلاق حدث AddToCartEvent
+                                  InkWell(
+                                    onTap: () {
+                                      context.read<CartBloc>().add(
+                                        AddToCartEvent(product),
+                                      );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'تمت الإضافة إلى السلة',
+                                          ),
+                                          duration: Duration(milliseconds: 700),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF9775FA),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(
+                                        Icons.add,
+                                        color: Colors.white,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             );
           }
-          // الحالة المبدئية
           return const SizedBox.shrink();
         },
       ),

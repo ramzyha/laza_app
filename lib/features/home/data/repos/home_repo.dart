@@ -52,4 +52,27 @@ class HomeRepo {
       return Left(ServerFailure(e.toString()));
     }
   }
+
+  // 3. دالة جلب منتجات قسم معين
+  Future<Either<Failure, List<ProductModel>>> getProductsByCategory({
+    required String categoryName,
+  }) async {
+    try {
+      final response = await dioHelper.getData(
+        endpoint: '${ApiConstants.products}/category/$categoryName',
+      );
+
+      List<ProductModel> products = [];
+      for (var item in response.data) {
+        products.add(ProductModel.fromJson(item));
+      }
+
+      return Right(products);
+    } catch (e) {
+      if (e is DioException) {
+        return Left(ServerFailure.fromDioException(e));
+      }
+      return Left(ServerFailure(e.toString()));
+    }
+  }
 }

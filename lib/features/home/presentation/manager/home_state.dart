@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-
 import '../../data/models/product_model.dart';
 
 abstract class HomeState extends Equatable {
@@ -9,22 +8,25 @@ abstract class HomeState extends Equatable {
   List<Object> get props => [];
 }
 
-// 1. الحالة المبدئية
 class HomeInitial extends HomeState {}
 
-// 2. حالة التحميل
 class HomeLoading extends HomeState {}
 
-// 3. حالة النجاح (تحمل قائمة المنتجات معها)
 class HomeSuccess extends HomeState {
   final List<ProductModel> products;
-  const HomeSuccess(this.products);
+  final List<String> categories;
+  final String selectedCategory;
+
+  const HomeSuccess({
+    required this.products,
+    required this.categories,
+    required this.selectedCategory,
+  });
 
   @override
-  List<Object> get props => [products];
+  List<Object> get props => [products, categories, selectedCategory];
 }
 
-// 4. حالة الفشل (تحمل رسالة الخطأ معها)
 class HomeFailure extends HomeState {
   final String errMessage;
   const HomeFailure(this.errMessage);
