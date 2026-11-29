@@ -7,6 +7,10 @@ import '../../../cart/presentation/manager/cart_state.dart';
 import '../../../cart/presentation/views/cart_screen.dart';
 import '../manager/home_cubit.dart';
 import '../manager/home_state.dart';
+import 'product_details_screen.dart';
+import '../../../../core/di/service_locator.dart';
+import '../../../search/presentation/manager/search_bloc.dart';
+import '../../../search/presentation/views/search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -24,6 +28,29 @@ class HomeScreen extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
         actions: [
+          // أيقونة البحث الفوري
+          BlocBuilder<HomeCubit, HomeState>(
+            builder: (context, state) {
+              if (state is HomeSuccess) {
+                return IconButton(
+                  icon: const Icon(Icons.search, color: Colors.black),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BlocProvider(
+                          create: (_) => getIt<SearchBloc>(),
+                          child: SearchScreen(allProducts: state.products),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+
           // أيقونة السلة مع عداد العناصر الحي
           BlocBuilder<CartBloc, CartState>(
             builder: (context, cartState) {
@@ -137,79 +164,94 @@ class HomeScreen extends StatelessWidget {
                           ),
                       itemBuilder: (context, index) {
                         final product = state.products[index];
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF5F6FA),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Center(
-                                  child: Image.network(
-                                    product.image,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ProductDetailsScreen(product: product),
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                product.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '\$${product.price}',
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF9775FA),
+                            );
+                          },
+
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F6FA),
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Center(
+                                    child: Image.network(
+                                      product.image,
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
-                                  // زر الإضافة للسلة عبر إطلاق حدث AddToCartEvent
-                                  InkWell(
-                                    onTap: () {
-                                      context.read<CartBloc>().add(
-                                        AddToCartEvent(product),
-                                      );
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            'تمت الإضافة إلى السلة',
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  product.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '\$${product.price}',
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF9775FA),
+                                      ),
+                                    ),
+                                    // زر الإضافة للسلة عبر إطلاق حدث AddToCartEvent
+                                    InkWell(
+                                      onTap: () {
+                                        context.read<CartBloc>().add(
+                                          AddToCartEvent(product),
+                                        );
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'تمت الإضافة إلى السلة',
+                                                ),
+                                                duration: Duration(
+                                                  milliseconds: 700,
+                                                ),
+                                              ),
+                                            );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF9775FA),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
                                           ),
-                                          duration: Duration(milliseconds: 700),
                                         ),
-                                      );
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF9775FA),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(
-                                        Icons.add,
-                                        color: Colors.white,
-                                        size: 18,
+                                        child: const Icon(
+                                          Icons.add,
+                                          color: Colors.white,
+                                          size: 18,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },

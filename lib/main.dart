@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'core/network/dio_helper.dart';
+
+import 'core/di/service_locator.dart';
+import 'features/auth/presentation/manager/auth_cubit.dart';
+import 'features/auth/presentation/views/login_screen.dart';
 import 'features/cart/presentation/manager/cart_bloc.dart';
-import 'features/home/data/repos/home_repo.dart';
 import 'features/home/presentation/manager/home_cubit.dart';
-import 'features/home/presentation/views/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  setupServiceLocator();
   runApp(const LazaApp());
 }
 
@@ -16,20 +18,18 @@ class LazaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // MultiBlocProvider يسمح لنا بتوفير أكثر من Cubit/Bloc معاً
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (context) => HomeCubit(HomeRepo(DioHelper()))..fetchInitialData(),
+          create: (context) => getIt<HomeCubit>()..fetchInitialData(),
         ),
-        BlocProvider(
-          create: (context) => CartBloc(),
-        ),
+        BlocProvider(create: (context) => getIt<CartBloc>()),
+        BlocProvider(create: (context) => getIt<AuthCubit>()),
       ],
       child: const MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Laza App',
-        home: HomeScreen(),
+        home: LoginScreen(),
       ),
     );
   }
