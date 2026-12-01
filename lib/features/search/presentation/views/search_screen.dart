@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import '../../../home/data/models/product_model.dart';
 import '../../../home/presentation/views/product_details_screen.dart';
 import '../manager/search_bloc.dart';
@@ -14,26 +13,24 @@ class SearchScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
         title: TextField(
           autofocus: true,
+          style: TextStyle(color: theme.textTheme.bodyLarge?.color),
           decoration: const InputDecoration(
             hintText: 'ابحث عن منتج...',
             border: InputBorder.none,
           ),
           onChanged: (value) {
             context.read<SearchBloc>().add(
-              SearchQueryChanged(query: value, allProducts: allProducts),
-            );
+                  SearchQueryChanged(query: value, allProducts: allProducts),
+                );
           },
         ),
         actions: [
-          // زر فتح نافذة الفلترة
           IconButton(
             icon: const Icon(Icons.tune, color: Color(0xFF9775FA)),
             onPressed: () => _showFilterBottomSheet(context),
@@ -45,17 +42,14 @@ class SearchScreen extends StatelessWidget {
           if (state is SearchInitial) {
             return const Center(
               child: Text(
-                'اكتب اسم المنتج أو اضغط على أيقونة الفلتر في الأعلى',
+                'اكتب اسم المنتج أو اضغط على أيقونة الفلتر',
                 style: TextStyle(color: Colors.grey, fontSize: 15),
               ),
             );
           } else if (state is SearchSuccess) {
             if (state.filteredProducts.isEmpty) {
               return const Center(
-                child: Text(
-                  'لا توجد منتجات مطابقة لخيارات الفلترة',
-                  style: TextStyle(fontSize: 16),
-                ),
+                child: Text('لا توجد منتجات مطابقة لبحثك'),
               );
             }
             return ListView.separated(
@@ -65,7 +59,7 @@ class SearchScreen extends StatelessWidget {
               itemBuilder: (context, index) {
                 final product = state.filteredProducts[index];
                 return ListTile(
-                  tileColor: const Color(0xFFF5F6FA),
+                  tileColor: theme.cardColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -108,7 +102,6 @@ class SearchScreen extends StatelessWidget {
     );
   }
 
-  // نافذة الفلترة السفلية (BottomSheet)
   void _showFilterBottomSheet(BuildContext context) {
     final searchBloc = context.read<SearchBloc>();
     double selectedPrice = searchBloc.currentMaxPrice;
@@ -139,9 +132,8 @@ class SearchScreen extends StatelessWidget {
                     activeColor: const Color(0xFF9775FA),
                     label: '\$${selectedPrice.round()}',
                     divisions: 99,
-                    onChanged: (val) {
-                      setModalState(() => selectedPrice = val);
-                    },
+                    onChanged: (val) =>
+                        setModalState(() => selectedPrice = val),
                   ),
                   Center(
                     child: Text(
@@ -162,22 +154,19 @@ class SearchScreen extends StatelessWidget {
                         label: const Text('الأرخص أولاً'),
                         selected: selectedSort == SortOption.priceLowToHigh,
                         onSelected: (_) => setModalState(
-                          () => selectedSort = SortOption.priceLowToHigh,
-                        ),
+                            () => selectedSort = SortOption.priceLowToHigh),
                       ),
                       ChoiceChip(
                         label: const Text('الأغلى أولاً'),
                         selected: selectedSort == SortOption.priceHighToLow,
                         onSelected: (_) => setModalState(
-                          () => selectedSort = SortOption.priceHighToLow,
-                        ),
+                            () => selectedSort = SortOption.priceHighToLow),
                       ),
                       ChoiceChip(
                         label: const Text('الأعلى تقييماً'),
                         selected: selectedSort == SortOption.highestRated,
                         onSelected: (_) => setModalState(
-                          () => selectedSort = SortOption.highestRated,
-                        ),
+                            () => selectedSort = SortOption.highestRated),
                       ),
                     ],
                   ),
@@ -193,14 +182,11 @@ class SearchScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () {
-                        // إرسال حدث الفلترة إلى SearchBloc
-                        searchBloc.add(
-                          ApplyFilterEvent(
-                            maxPrice: selectedPrice,
-                            sortOption: selectedSort,
-                            allProducts: allProducts,
-                          ),
-                        );
+                        searchBloc.add(ApplyFilterEvent(
+                          maxPrice: selectedPrice,
+                          sortOption: selectedSort,
+                          allProducts: allProducts,
+                        ));
                         Navigator.pop(context);
                       },
                       child: const Text(

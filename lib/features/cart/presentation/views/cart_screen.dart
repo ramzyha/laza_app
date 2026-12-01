@@ -11,13 +11,11 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text(
           'سلة المشتريات',
           style: TextStyle(color: Colors.black),
         ),
-        backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
       ),
@@ -42,7 +40,7 @@ class CartScreen extends StatelessWidget {
                     return Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F6FA),
+                        color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: Row(
@@ -82,11 +80,11 @@ class CartScreen extends StatelessWidget {
                                 icon: const Icon(Icons.remove_circle_outline),
                                 onPressed: () {
                                   context.read<CartBloc>().add(
-                                    UpdateQuantityEvent(
-                                      productId: item.product.id,
-                                      newQuantity: item.quantity - 1,
-                                    ),
-                                  );
+                                        UpdateQuantityEvent(
+                                          productId: item.product.id,
+                                          newQuantity: item.quantity - 1,
+                                        ),
+                                      );
                                 },
                               ),
                               Text('${item.quantity}'),
@@ -94,11 +92,11 @@ class CartScreen extends StatelessWidget {
                                 icon: const Icon(Icons.add_circle_outline),
                                 onPressed: () {
                                   context.read<CartBloc>().add(
-                                    UpdateQuantityEvent(
-                                      productId: item.product.id,
-                                      newQuantity: item.quantity + 1,
-                                    ),
-                                  );
+                                        UpdateQuantityEvent(
+                                          productId: item.product.id,
+                                          newQuantity: item.quantity + 1,
+                                        ),
+                                      );
                                 },
                               ),
                             ],

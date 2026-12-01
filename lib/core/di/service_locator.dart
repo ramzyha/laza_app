@@ -1,28 +1,36 @@
 import 'package:get_it/get_it.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../features/auth/data/repos/auth_repo.dart';
+import '../../features/auth/presentation/manager/auth_cubit.dart';
 import '../../features/cart/presentation/manager/cart_bloc.dart';
 import '../../features/home/data/repos/home_repo.dart';
 import '../../features/home/presentation/manager/home_cubit.dart';
-import '../network/dio_helper.dart';
 import '../../features/search/presentation/manager/search_bloc.dart';
-import '../../features/auth/data/repos/auth_repo.dart';
-import '../../features/auth/presentation/manager/auth_cubit.dart';
+import '../network/dio_helper.dart';
+import '../theme/theme_cubit.dart';
+import '../theme/locale_cubit.dart';
 
-// إنشاء النسخة العالمية من GetIt
 final getIt = GetIt.instance;
 
-void setupServiceLocator() {
-  getIt.registerLazySingleton<AuthRepo>(() => AuthRepo(getIt<DioHelper>()));
-  getIt.registerFactory<AuthCubit>(() => AuthCubit(getIt<AuthRepo>()));
+Future<void> setupServiceLocator() async {
+  // 1. تهيئة وحفظ نسخة SharedPreferences
+  final sharedPreferences = await SharedPreferences.getInstance();
+  getIt.registerLazySingleton<SharedPreferences>(() => sharedPreferences);
 
-  // 1. تسجيل محرك الشبكة (نسخة واحدة كسولة طوال عمر التطبيق)
+  // 2. تسجيل ThemeCubit
+  getIt.registerFactory<ThemeCubit>(
+      () => ThemeCubit(getIt<SharedPreferences>()));
+
+  // 3. محرك الشبكة والـ Repos
   getIt.registerLazySingleton<DioHelper>(() => DioHelper());
-
-  // 2. تسجيل المستودع (يأخذ DioHelper تلقائياً من getIt)
   getIt.registerLazySingleton<HomeRepo>(() => HomeRepo(getIt<DioHelper>()));
+  getIt.registerLazySingleton<AuthRepo>(() => AuthRepo(getIt<DioHelper>()));
+  getIt.registerFactory<LocaleCubit>(
+      () => LocaleCubit(getIt<SharedPreferences>()));
 
-  // 3. تسجيل الـ Cubit والـ Bloc (Factory لينشئ نسخة جديدة كلما طُلب)
+  // 4. تسجيل الـ Cubits و Blocs
   getIt.registerFactory<HomeCubit>(() => HomeCubit(getIt<HomeRepo>()));
   getIt.registerFactory<CartBloc>(() => CartBloc());
+  getIt.registerFactory<AuthCubit>(() => AuthCubit(getIt<AuthRepo>()));
   getIt.registerFactory<SearchBloc>(() => SearchBloc());
 }

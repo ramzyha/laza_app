@@ -1,39 +1,97 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
+import '../../../../core/di/service_locator.dart';
+import '../../../../core/theme/app_style.dart';
+import '../../../../core/theme/locale_cubit.dart';
+import '../../../../core/theme/theme_cubit.dart';
 import '../../../cart/presentation/manager/cart_bloc.dart';
 import '../../../cart/presentation/manager/cart_event.dart';
 import '../../../cart/presentation/manager/cart_state.dart';
 import '../../../cart/presentation/views/cart_screen.dart';
+import '../../../search/presentation/manager/search_bloc.dart';
+import '../../../search/presentation/views/search_screen.dart';
 import '../manager/home_cubit.dart';
 import '../manager/home_state.dart';
 import 'product_details_screen.dart';
-import '../../../../core/di/service_locator.dart';
-import '../../../search/presentation/manager/search_bloc.dart';
-import '../../../search/presentation/views/search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text(
-          'Laza Store',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
+        title: const Text('Laza Store'),
         centerTitle: true,
+        leading: BlocBuilder<ThemeCubit, ThemeMode>(
+          builder: (context, currentMode) {
+            IconData modeIcon = Icons.brightness_auto;
+            if (currentMode == ThemeMode.light) modeIcon = Icons.light_mode;
+            if (currentMode == ThemeMode.dark) modeIcon = Icons.dark_mode;
+
+            return PopupMenuButton<ThemeMode>(
+              icon: Icon(modeIcon),
+              tooltip: 'تغيير المظهر',
+              onSelected: (ThemeMode selectedMode) {
+                context.read<ThemeCubit>().changeTheme(selectedMode);
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: ThemeMode.light,
+                  child: Row(
+                    children: [
+                      Icon(Icons.light_mode, color: Colors.orange),
+                      SizedBox(width: 8),
+                      Text('الوضع النهاري'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: ThemeMode.dark,
+                  child: Row(
+                    children: [
+                      Icon(Icons.dark_mode, color: Color(0xFF9775FA)),
+                      SizedBox(width: 8),
+                      Text('الوضع الليلي'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: ThemeMode.system,
+                  child: Row(
+                    children: [
+                      Icon(Icons.brightness_auto, color: Colors.grey),
+                      SizedBox(width: 8),
+                      Text('افتراضي الموبايل'),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
         actions: [
-          // أيقونة البحث الفوري
+          BlocBuilder<LocaleCubit, Locale>(
+            builder: (context, locale) {
+              return TextButton(
+                onPressed: () => context.read<LocaleCubit>().toggleLanguage(),
+                child: Text(
+                  locale.languageCode == 'ar' ? 'EN' : 'عربي',
+                  style: AppStyle.productTitle.copyWith(
+                    color: const Color(0xFF9775FA),
+                  ),
+                ),
+              );
+            },
+          ),
           BlocBuilder<HomeCubit, HomeState>(
             builder: (context, state) {
               if (state is HomeSuccess) {
                 return IconButton(
-                  icon: const Icon(Icons.search, color: Colors.black),
+                  icon: const Icon(Icons.search),
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -50,18 +108,13 @@ class HomeScreen extends StatelessWidget {
               return const SizedBox.shrink();
             },
           ),
-
-          // أيقونة السلة مع عداد العناصر الحي
           BlocBuilder<CartBloc, CartState>(
             builder: (context, cartState) {
               return Stack(
                 alignment: Alignment.center,
                 children: [
                   IconButton(
-                    icon: const Icon(
-                      Icons.shopping_bag_outlined,
-                      color: Colors.black,
-                    ),
+                    icon: const Icon(Icons.shopping_bag_outlined),
                     onPressed: () {
                       Navigator.push(
                         context,
@@ -79,9 +132,7 @@ class HomeScreen extends StatelessWidget {
                         child: Text(
                           '${cartState.totalItemsCount}',
                           style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.white,
-                          ),
+                              fontSize: 10, color: Colors.white),
                         ),
                       ),
                     ),
@@ -104,7 +155,7 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   Text(
                     state.errMessage,
-                    style: const TextStyle(color: Colors.red),
+                    style: AppStyle.bodyText.copyWith(color: Colors.red),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
@@ -133,19 +184,20 @@ class HomeScreen extends StatelessWidget {
                         return ChoiceChip(
                           label: Text(
                             category.toUpperCase(),
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : Colors.black,
+                            style: AppStyle.subtitleGrey.copyWith(
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark ? Colors.white70 : Colors.black),
                               fontWeight: FontWeight.bold,
-                              fontSize: 12,
                             ),
                           ),
                           selected: isSelected,
                           selectedColor: const Color(0xFF9775FA),
-                          backgroundColor: const Color(0xFFF5F6FA),
+                          backgroundColor: theme.cardColor,
                           onSelected: (_) {
-                            context.read<HomeCubit>().filterByCategory(
-                              category,
-                            );
+                            context
+                                .read<HomeCubit>()
+                                .filterByCategory(category);
                           },
                         );
                       },
@@ -157,11 +209,11 @@ class HomeScreen extends StatelessWidget {
                       itemCount: state.products.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.65,
-                            crossAxisSpacing: 15,
-                            mainAxisSpacing: 15,
-                          ),
+                        crossAxisCount: 2,
+                        childAspectRatio: 0.65,
+                        crossAxisSpacing: 15,
+                        mainAxisSpacing: 15,
+                      ),
                       itemBuilder: (context, index) {
                         final product = state.products[index];
                         return GestureDetector(
@@ -174,10 +226,9 @@ class HomeScreen extends StatelessWidget {
                               ),
                             );
                           },
-
                           child: Container(
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F6FA),
+                              color: theme.cardColor,
                               borderRadius: BorderRadius.circular(15),
                             ),
                             padding: const EdgeInsets.all(10),
@@ -186,9 +237,10 @@ class HomeScreen extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Center(
-                                    child: Image.network(
-                                      product.image,
-                                      fit: BoxFit.contain,
+                                    child: Hero(
+                                      tag: product.id,
+                                      child: Image.network(product.image,
+                                          fit: BoxFit.contain),
                                     ),
                                   ),
                                 ),
@@ -197,10 +249,7 @@ class HomeScreen extends StatelessWidget {
                                   product.title,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppStyle.productTitle,
                                 ),
                                 const SizedBox(height: 4),
                                 Row(
@@ -209,43 +258,32 @@ class HomeScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       '\$${product.price}',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF9775FA),
-                                      ),
+                                      style: AppStyle.priceText,
                                     ),
-                                    // زر الإضافة للسلة عبر إطلاق حدث AddToCartEvent
                                     InkWell(
                                       onTap: () {
-                                        context.read<CartBloc>().add(
-                                          AddToCartEvent(product),
-                                        );
+                                        context
+                                            .read<CartBloc>()
+                                            .add(AddToCartEvent(product));
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'تمت الإضافة إلى السلة',
-                                                ),
-                                                duration: Duration(
-                                                  milliseconds: 700,
-                                                ),
-                                              ),
-                                            );
+                                          const SnackBar(
+                                            content:
+                                                Text('تمت الإضافة إلى السلة'),
+                                            duration:
+                                                Duration(milliseconds: 700),
+                                          ),
+                                        );
                                       },
                                       child: Container(
                                         padding: const EdgeInsets.all(4),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFF9775FA),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
-                                        child: const Icon(
-                                          Icons.add,
-                                          color: Colors.white,
-                                          size: 18,
-                                        ),
+                                        child: const Icon(Icons.add,
+                                            color: Colors.white, size: 18),
                                       ),
                                     ),
                                   ],
